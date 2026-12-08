@@ -64,6 +64,7 @@
   const valid = /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url);
   const $ = id => document.getElementById(id);
   const KEY = 'home2-raccourci-ok';
+  if (/reset/.test(location.search)) { try { localStorage.removeItem(KEY); } catch (e) {} history.replaceState(null, '', location.pathname); }
   let ok = false; try { ok = localStorage.getItem(KEY) === '1'; } catch (e) {}
   if (!valid) { $('open').hidden = true; $('install').hidden = true; $('setup').hidden = false; }
   else {
