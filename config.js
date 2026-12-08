@@ -6,4 +6,4 @@
  * Cette adresse peut être publique sans risque : votre application reste réservée à votre compte Google
  * (« Qui peut accéder : Moi uniquement »). Aucune donnée n'est stockée ici.
  */
-window.HOME2_APP_URL = "";
+window.HOME2_APP_URL = "https://script.google.com/macros/s/AKfycbwo7hUXO8nootnNmA6s0dXKfz38FEpqjk8WukgjRfi2wbLDiUwukkAEIcNODORCKow/exec";
