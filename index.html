@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Home²</title>
+<meta name="description" content="Home² — Votre foyer. Votre argent. Votre avenir.">
+<meta name="theme-color" content="#102E29">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Home²">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: #102E29; color: #F5FAF8; font: 16px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         display: flex; align-items: center; justify-content: center; padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); }
+  main { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; }
+  .logo { font-weight: 800; font-size: 56px; letter-spacing: -.03em; line-height: 1; }
+  .logo sup { font-size: .5em; color: #72DFB3; vertical-align: .85em; margin-left: 2px; }
+  .tag { color: #A8BDB6; margin: -10px 0 0; }
+  .loader { width: 72px; height: 3px; border-radius: 2px; background: #29413B; overflow: hidden; }
+  .loader::after { content: ""; display: block; width: 40%; height: 100%; background: #72DFB3; animation: l 1.1s ease-in-out infinite; }
+  @keyframes l { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+  @media (prefers-reduced-motion: reduce) { .loader::after { animation: none; } }
+  a.btn, button.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px; border-radius: 14px; border: 0;
+         background: #72DFB3; color: #102E29; font-family: inherit; font-size: 16px; font-weight: 600; text-decoration: none; cursor: pointer; }
+  .btn.ghost { background: transparent; color: #72DFB3; border: 1.5px solid #72DFB3; }
+  .card { background: #172925; border: 1px solid #29413B; border-radius: 18px; padding: 18px 20px; text-align: left; width: 100%; }
+  .card p { margin: 6px 0 0; color: #A8BDB6; font-size: 14px; }
+  .card strong { color: #F5FAF8; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid #72DFB3; outline-offset: 3px; border-radius: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <span class="logo" aria-label="Home au carré">Home<sup>2</sup></span>
+  <p class="tag">Votre foyer. Votre argent. Votre avenir.</p>
+
+  <div id="opening" aria-live="polite">
+    <div class="loader" aria-hidden="true" style="margin:0 auto 14px"></div>
+    <span>Ouverture de votre espace…</span>
+  </div>
+
+  <a id="open" class="btn" href="#" hidden>Ouvrir Home²</a>
+
+  <div id="install" class="card" hidden>
+    <strong>Installer Home² sur cet appareil</strong>
+    <p id="install-text"></p>
+    <button id="install-btn" class="btn ghost" type="button" style="margin-top:12px" hidden>Installer l’application</button>
+  </div>
+
+  <div id="setup" class="card" hidden>
+    <strong>Encore une étape</strong>
+    <p>Collez l’adresse de votre application (elle se termine par <code>/exec</code>) dans le fichier <code>config.js</code> de ce site, puis rechargez cette page.</p>
+  </div>
+</main>
+<script src="config.js"></script>
+<script>
+{
+  const url = (window.HOME2_APP_URL || '').trim();
+  const valid = /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url);
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const $ = id => document.getElementById(id);
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  if (!valid) {
+    $('opening').hidden = true; $('setup').hidden = false;
+  } else if (standalone) {
+    // Lancé depuis l'icône H² : on ouvre directement l'application.
+    setTimeout(() => { window.location.replace(url); }, 350);
+    setTimeout(() => { $('opening').hidden = true; $('open').hidden = false; $('open').href = url; }, 4000);
+  } else {
+    // Ouvert dans le navigateur : on propose l'installation, puis l'ouverture.
+    $('opening').hidden = true;
+    $('open').hidden = false; $('open').href = url;
+    $('install').hidden = false;
+    $('install-text').textContent = ios
+      ? 'Dans Safari : touchez le bouton Partager (carré avec une flèche), puis « Sur l’écran d’accueil ». L’icône H² apparaîtra avec vos applications.'
+      : 'Sur ordinateur (Chrome ou Edge) : cliquez sur l’icône d’installation à droite de la barre d’adresse. Sur Android (Chrome) : menu ⋮ puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».';
+    let deferred = null;
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('install-btn').hidden = false; });
+    $('install-btn').addEventListener('click', async () => {
+      if (!deferred) return;
+      deferred.prompt();
+      await deferred.userChoice.catch(() => null);
+      deferred = null; $('install-btn').hidden = true;
+    });
+    window.addEventListener('appinstalled', () => { $('install-text').textContent = 'Home² est installé. Ouvrez-le depuis son icône H².'; });
+  }
+}
+</script>
+</body>
+</html>
